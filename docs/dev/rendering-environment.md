@@ -36,7 +36,7 @@ Treat the page as unproven against anything else.
 | --- | --- | --- |
 | Starsector | `0.98.5a-RC9` under the Fast Rendering section; `0.98a-RC8` under the campaign UI's GL setup | - |
 | LWJGL (bundled with the game) | `2.9.3` | `org.lwjgl.Sys.getVersion()`; Linux x64 native `liblwjgl64.so` SHA-256 `4622966cceee1c13df9e293fbae8fa402d1be84b3e1ade7256eca57892392f08` |
-| Fast Rendering | `v1.0.4rc1` | `fr.jar` SHA-256 `3c2ca02e6b96fa73c4e34d5237bb0e1ec789a80e356ec93d18a28f25ee706d00`, 872049 bytes |
+| Fast Rendering | `v1.0.4rc2` | `fr.jar` SHA-256 `a9886728004245c60f6eeeb91aa5bb673a875ea6547ab12042b4365eb264c16c`, 877182 bytes |
 
 The Fast Rendering row is the release the citations below were read out of.
 The campaign UI's GL setup was read on the older game build and has not been read again since.
@@ -103,9 +103,9 @@ and each is flagged where it appears:
   Through `v0.8.8` the same call was a `NoSuchMethodError`,
   because the method simply was not there.
   Both land mid-render; only the exception type and the stack trace differ.
-- **`Context.exec` is declared as the `bridge.context.executor.Executor` interface**,
-  from `v0.9.0`.
-  Through `v0.9.0rc2` it was the class `bridge.context.Executor`.
+- **`Context.exec` is declared as the class `bridge.context.Executor`**,
+  except on `v0.9.0` through `v1.0.4rc1`,
+  which declared it as the interface `bridge.context.executor.Executor`.
   A field links by its type,
   so a jar compiled against either shape fails to link the field on the other.
 - **Game classes are patched by merging methods into them**,
@@ -173,15 +173,20 @@ and it guards that read so an earlier release costs the reading rather than the 
 (see [It defers every GL call to a render thread](#it-defers-every-gl-call-to-a-render-thread)).
 A mod that read the render-thread matrix directly would have been broken three times in three releases.
 `Context.exec` changed type in `v0.9.0` from the class `bridge.context.Executor`
-to the interface `bridge.context.executor.Executor`
-(implemented by `AsyncExecutor`; `SyncExecutor` and `SyncBatchExecutor` sit beside it unused),
-with `execute(GLCommand)` unchanged on it.
+to the interface `bridge.context.executor.Executor`,
+implemented by `AsyncExecutor`,
+and changed back in `v1.0.4rc2`,
+when `AsyncExecutor` became the class `bridge.context.Executor` and the interface went away.
+`execute(GLCommand)` is unchanged across all three,
+and `SyncExecutor` and `SyncBatchExecutor`,
+in `bridge.context.debug` from `v1.0.4rc2`,
+sit beside it unused.
 `Context.transformManager` and `TransformManager.getCPUModelView` are gone in `v0.9.1rc1`,
 renamed to `Context.matrixManager` and `MatrixManager.getCPUModelView`
 with the same signature and the same body.
 `v0.9.2rc1` then changed that method's return type from LWJGL's `Matrix4f` to the bridge's own `Matrix`.
 The classes around them have been rewritten repeatedly -
-`Context` in `v0.8.9`, `v0.9.0`, `v0.9.1rc1`, `v0.9.2rc1` and `v0.9.6rc1`,
+`Context` in `v0.8.9`, `v0.9.0`, `v0.9.1rc1`, `v0.9.2rc1`, `v0.9.6rc1` and `v1.0.4rc2`,
 `VertexInterceptor` and `MatrixStack` more than once.
 
 The table that decides the bridge package name has been reshaped without notice -
@@ -206,7 +211,7 @@ and the jar hash is what settles it.
 
 The agent logs a release at startup,
 before anything else runs:
-`Agent.premain` writes `Fast Rendering: v1.0.4rc1` at INFO,
+`Agent.premain` writes `Fast Rendering: v1.0.4rc2` at INFO,
 followed by the SHA-256 of `starfarer_obf.jar`
 (`starsector-core/fr/com/genir/renderer/agent/Agent.java:21-24`).
 The line appeared in `v0.8.4`;
@@ -222,7 +227,7 @@ so it identifies the Starsector build being patched and says nothing about which
 `com.genir.renderer.Version.getVersion()`
 (`starsector-core/fr/com/genir/renderer/Version.java:7-8`),
 returning a release string -
-`"v1.0.4rc1"` on `v1.0.4rc1`.
+`"v1.0.4rc2"` on `v1.0.4rc2`.
 From `v0.9.0rc1` the agent's startup line and the banner below are both built from it,
 so the three self-reports are one value.
 KMLib reads it at runtime,
@@ -236,7 +241,7 @@ Neither misreport crosses the release the modelview read needs,
 so neither can turn a served read into a reported refusal.
 
 The third is the display string on the launcher and the main menu,
-`"Starsector 0.98.5a-RC9 FR0.4rc1"`.
+`"Starsector 0.98.5a-RC9 FR0.4rc2"`.
 From `v0.9.0rc1` the agent makes it by rewriting one constant inside the game's own version class as it loads,
 replacing the game version literal with that literal plus the release tag
 (`starsector-core/fr/com/genir/renderer/agent/transformations/constants/ConstantClassTransformer.java:61-64`);
@@ -252,7 +257,7 @@ so the two cannot disagree with each other,
 though both can be stale together,
 as on `v0.9.2`;
 and the match is on exact game version literals -
-`0.98a-RC8` and `0.98.5a-RC3` to `RC9` on `v1.0.4rc1` -
+`0.98a-RC8` and `0.98.5a-RC3` to `RC9` on `v1.0.4rc2` -
 so on any other game build the banner is simply absent,
 which says nothing about whether the patch is running.
 The shape keeps patch letters and release-candidate suffixes -
@@ -284,7 +289,7 @@ sha256sum "<starsector>/starsector-core/fr.jar"
 ```
 
 Sizes still separate neighbouring releases
-(`v0.8.4` is 639820 bytes, `v0.8.5rc1` is 642412, `v0.8.6` is 660831, `v0.8.7rc1` is 666557, `v0.8.7` is 668949, `v0.8.8` is 669864, `v0.8.9` is 716583, `v0.8.10rc1` is 716402, `v0.8.10rc2` is 716913, `v0.8.10rc3` is 719220, `v0.8.10` is 718990, `v0.9.0rc1` is 534841, `v0.9.0rc2` is 539066, `v0.9.0` is 562976, `v0.9.1rc1` is 584591, `v0.9.2rc1` is 574298, `v0.9.2rc2` is 573060, `v0.9.2` is 573440, `v0.9.3` is 574251, `v0.9.4` is 583305, `v0.9.5` is 585921, `v0.9.6rc1` is 570102, `v0.9.6rc2` is 569385, `v0.9.6rc3` is 592570, `v0.9.6rc4` is 592570, `v0.9.6` is 592450, `v0.9.7rc1` is 596723, `v0.9.7rc2` is 602167, `v0.9.7` is 606883, `v0.9.8rc1` is 618674, `v0.9.8` is 618670, `v1.0.0rc1` is 849420, `v1.0.0` is 850204, `v1.0.1rc1` is 861456, `v1.0.1` is 875270, `v1.0.2rc1` is 859095, `v1.0.2` is 862971, `v1.0.4rc1` is 872049),
+(`v0.8.4` is 639820 bytes, `v0.8.5rc1` is 642412, `v0.8.6` is 660831, `v0.8.7rc1` is 666557, `v0.8.7` is 668949, `v0.8.8` is 669864, `v0.8.9` is 716583, `v0.8.10rc1` is 716402, `v0.8.10rc2` is 716913, `v0.8.10rc3` is 719220, `v0.8.10` is 718990, `v0.9.0rc1` is 534841, `v0.9.0rc2` is 539066, `v0.9.0` is 562976, `v0.9.1rc1` is 584591, `v0.9.2rc1` is 574298, `v0.9.2rc2` is 573060, `v0.9.2` is 573440, `v0.9.3` is 574251, `v0.9.4` is 583305, `v0.9.5` is 585921, `v0.9.6rc1` is 570102, `v0.9.6rc2` is 569385, `v0.9.6rc3` is 592570, `v0.9.6rc4` is 592570, `v0.9.6` is 592450, `v0.9.7rc1` is 596723, `v0.9.7rc2` is 602167, `v0.9.7` is 606883, `v0.9.8rc1` is 618674, `v0.9.8` is 618670, `v1.0.0rc1` is 849420, `v1.0.0` is 850204, `v1.0.1rc1` is 861456, `v1.0.1` is 875270, `v1.0.2rc1` is 859095, `v1.0.2` is 862971, `v1.0.4rc1` is 872049, `v1.0.4rc2` is 877182),
 so a size mismatch is a fast first check before hashing.
 Only the mismatch is informative:
 neighbours can sit within a few hundred bytes of each other,
@@ -325,6 +330,11 @@ and split `com.genir.renderer.agent` into `agent.transformations.bytecode`,
 renaming `BytecodeFileTransformer` to `BytecodeClassTransformer`
 and `ConstantFileTransformer` to `ConstantClassTransformer`;
 it also moved the buffer pools into `bridge.pool`.
+`v1.0.4rc2` renamed `bridge.context.executor.AsyncExecutor` to `bridge.context.Executor`,
+dropping the interface of that name,
+moved `SyncExecutor` and `SyncBatchExecutor` into `bridge.context.debug`
+and the client array pointers into `bridge.context.array`,
+and lifted `Clip` out of `overrides.render.core` into `overrides.render`.
 The older move is the one that looks like the newer one and is not:
 `v0.7.4` relocated the classes,
 while `v0.8.9` left them where they were and put a layer in front.
@@ -518,7 +528,7 @@ classes under `DeCell.VOpt.Commons.Rendering.` (VRAM Optimizer) get no transform
 and `v0.8.10rc3` added a second named case pointing the other way,
 two FarsightDrive renderer classes whose `glGetError` is renamed to `glDrainErrors`,
 a bridge-only entry point that returns `0` at once and drains the real error queue on the render thread
-(`:86-88`, `starsector-core/fr/com/genir/renderer/bridge/commands/GL11.java:1211-1223`),
+(`:86-88`, `starsector-core/fr/com/genir/renderer/bridge/commands/GL11.java:1213-1225`),
 so a class on that list never sees a GL error.
 
 The exclusion matters to KM code for the shape it establishes:
@@ -572,7 +582,7 @@ and it is a design choice,
 not a bug.
 
 `VertexInterceptor.glVertex3f` multiplies each vertex by `MatrixManager.getCPUModelView()` before submitting it
-(`starsector-core/fr/com/genir/renderer/bridge/context/VertexInterceptor.java:115-119`),
+(`starsector-core/fr/com/genir/renderer/bridge/context/VertexInterceptor.java:122-126`),
 and in that mode `MatrixManager.setCPUMode()` loads **identity** into GL
 (`.../bridge/context/MatrixManager.java:26-38`).
 Through `v0.9.0` the class was `TransformManager`,
@@ -599,7 +609,7 @@ and `getCPUModelView()` is public
 Only the modelview is drawn from the CPU.
 `MatrixManager` keeps a projection stack beside the modelview one,
 but hands every call to real GL as well unless the mode is `GL_MODELVIEW` in CPU mode
-(`shouldDelegate`, `.../bridge/context/MatrixManager.java:13-15`, `:164-166`),
+(`shouldDelegate`, `.../bridge/context/MatrixManager.java:13-15`, `:153-155`),
 so the projection that draws is GL's and the campaign's ortho goes straight to GL.
 
 `getThreadContext()` returns `null` more often than "unregistered thread" suggests.
@@ -634,7 +644,7 @@ The third is the quiet one:
 **its matrix fields are row-major**,
 transposed from what GL expects.
 `VertexInterceptor.glVertex3f` takes the translation from `m03/m13/m23`
-(`.../bridge/context/VertexInterceptor.java:117-119`),
+(`.../bridge/context/VertexInterceptor.java:124-126`),
 and `Matrix.translate` writes it there too
 (`.../bridge/context/Matrix.java:45-50`),
 so the first index is the row.
@@ -695,15 +705,17 @@ The bridge is a deferred,
 double-buffered renderer.
 A `GL11.glTranslatef` on the game thread does not touch the render-thread modelview -
 it appends a command to a frame buffer
-(`.../bridge/commands/GL11.java:328-332`),
+(`.../bridge/commands/GL11.java:332-336`),
 and `Executor.execute` only records it
-(`.../bridge/context/executor/AsyncExecutor.java:43-51`).
+(`.../bridge/context/Executor.java:41-51`).
 The command that actually mutates `MatrixManager` runs later,
 when the frame is replayed on a dedicated single-thread executor named `FR-Render`
-(`.../bridge/context/executor/AsyncExecutor.java:36`, `:95-133`).
-`Executor` is an interface from `v0.9.0`,
-`AsyncExecutor` the implementation the context constructs
+(`.../bridge/context/Executor.java:34`, `:86-124`).
+The context constructs it as `Context.exec`
 (`.../bridge/context/Context.java:52`).
+On `v0.9.0` through `v1.0.4rc1` the class was `bridge.context.executor.AsyncExecutor`,
+behind an interface named `Executor`,
+so a stack trace from those releases names `AsyncExecutor`.
 The same holds for `glPushMatrix`,
 `glPopMatrix`,
 `glLoadIdentity`,
@@ -724,7 +736,7 @@ not an absent one.
 
 This is the asymmetry that makes the viewport safe but `MatrixManager` not.
 The viewport read (`glGetInteger(int, IntBuffer)`) is answered synchronously from `context.attribTracker` on the calling thread
-(`.../bridge/commands/GL11.java:994-1004`),
+(`.../bridge/commands/GL11.java:996-1006`),
 so it is caller-side state and reads true from anywhere.
 `MatrixManager` is executor-side state,
 so it does not.
@@ -732,10 +744,10 @@ so it does not.
 From `v0.9.1rc1` the modelview gets the viewport's treatment.
 A second copy of the stack,
 `MatrixTracker`
-(`Context.matrixTracker`, `.../bridge/context/Context.java:56`),
+(`Context.matrixTracker`, `.../bridge/context/Context.java:57`),
 is updated inline on the calling thread by the same calls,
 before they enqueue
-(`.../bridge/commands/GL11.java:287-387`, `.../bridge/context/stall/MatrixTracker.java:15-83`).
+(`.../bridge/commands/GL11.java:292-391`, `.../bridge/context/stall/MatrixTracker.java:15-83`).
 It keeps a modelview and a projection stack,
 switched by its own copy of the matrix mode (`:23-29`);
 only the modelview is ever read from it.
@@ -765,17 +777,17 @@ It is what `glGetFloat(GL_MODELVIEW_MATRIX, FloatBuffer)` answers from.
 A synchronous readback reads the right matrix but is a trap of its own.
 The executor can run a read in-band and return it -
 `Executor.get(GLGetter)` submits a callback and blocks for the result
-(`.../bridge/context/executor/AsyncExecutor.java:58-63`),
+(`.../bridge/context/Executor.java:53-57`),
 which runs it on the render thread at the caller's own stream position,
 exactly where the modelview is the map's.
 But `get` routes through `Executor.wait`,
 which swaps frames and blocks until the queue drains -
 a **pipeline stall** -
 and the bridge actively punishes stalling.
-`Executor.wait` calls `StallDetector.detectStall` (`.../bridge/context/executor/AsyncExecutor.java:71`),
+`Executor.wait` calls `StallDetector.detectStall` (`.../bridge/context/Executor.java:64`),
 which counts stalled frames and **throws `RuntimeException("Asynchronous pipeline stall")`
 once a caller stalls on 30 of any 60 frames**
-(`:73`, `.../bridge/context/stall/StallDetector.java:7-8`, `:19-43`).
+(`:66`, `.../bridge/context/stall/StallDetector.java:7-8`, `:19-43`).
 A per-frame synchronous read on the open map hits 60 of 60
 and takes the game down within about a second.
 So a synchronous read is not an option for anything drawn every frame.
@@ -808,7 +820,7 @@ which is off.
 
 The viewport read escapes the detector only because it never stalls:
 the bridge answers `GL_VIEWPORT` inline from `attribTracker` and returns before reaching `exec.wait`
-(`.../bridge/commands/GL11.java:994-1004`).
+(`.../bridge/commands/GL11.java:996-1006`).
 From `v0.9.1rc1` the modelview has the same inline path,
 through `glGetFloat` and `MatrixTracker` (above),
 and that read is current to the call.
@@ -840,7 +852,7 @@ the bridge's entire *implemented* `glGet*` surface on `GL11` is `glGetInteger(in
 `glGetTexParameteri` and two `glGetTexImage` overloads,
 plus the two `glIs*` predicates and `glDrainErrors`,
 which is not an LWJGL entry point at all
-(`.../bridge/commands/GL11.java:943-1223`).
+(`.../bridge/commands/GL11.java:945-1225`).
 
 Read "implemented" strictly from `v0.8.9`,
 because the facade changed what *declared* means.
@@ -854,7 +866,7 @@ and the list above is still the whole of what does.
 
 The buffer-taking `glGetFloat` serves **`GL_MODELVIEW_MATRIX` and nothing else**,
 from `v0.9.1rc1`
-(`.../bridge/commands/GL11.java:1060-1071`, `.../bridge/opengl/GL11.java:389-391`).
+(`.../bridge/commands/GL11.java:1062-1073`, `.../bridge/opengl/GL11.java:389-391`).
 It answers inline from `MatrixTracker`
 (see [It defers every GL call to a render thread](#it-defers-every-gl-call-to-a-render-thread)),
 writing with `storeTranspose`,
@@ -875,7 +887,7 @@ so `GL_VIEWPORT` reads work unchanged under both renderers.
 From `v1.0.1rc1` every other pname throws `UnsupportedOperationException`,
 with the pname as a number in the message;
 through `v1.0.0` the others fell through to `exec.wait` and stalled
-(`.../bridge/commands/GL11.java:994-1015`).
+(`.../bridge/commands/GL11.java:996-1017`).
 It writes only the four ints a rectangle fills,
 through a duplicate of the buffer,
 and leaves the rest of a larger buffer alone.
@@ -884,7 +896,7 @@ From `v1.0.0` both answers come with a check.
 The read answers from `attribTracker`'s copy of the rectangle,
 and also queues a command that reads real GL on the render thread
 and throws `AssertionError` if the two disagree
-(`.../bridge/context/stall/AttribTracker.java:246-323`, `.../debug/Assert.java:31-35`).
+(`.../bridge/context/stall/AttribTracker.java:246-323`, `.../debug/Assert.java:37-41`).
 The check is always on.
 A throw on the render thread is re-raised on the calling thread at its next frame swap or blocking read,
 so a disagreement ends the session a frame after the read that caused it.
@@ -920,14 +932,14 @@ Always inline:
   vertex array binding,
   uniform buffer binding (from `v1.0.1rc1`)
   and shader storage buffer binding
-  (`.../bridge/commands/GL11.java:943-992`).
+  (`.../bridge/commands/GL11.java:945-994`).
 - `glGetInteger(int, IntBuffer)` for `GL_VIEWPORT`,
   and from `v0.9.0rc2` for `GL_SCISSOR_BOX`,
   each checked against GL as above
-  (`:994-1015`, `.../bridge/context/stall/AttribTracker.java:246-323`).
+  (`:996-1017`, `.../bridge/context/stall/AttribTracker.java:246-323`).
 - `glGetFloat(int, FloatBuffer)` for `GL_MODELVIEW_MATRIX`,
   from `v0.9.1rc1`
-  (`.../bridge/commands/GL11.java:1060-1071`, `.../bridge/context/stall/MatrixTracker.java:15-17`).
+  (`.../bridge/commands/GL11.java:1062-1073`, `.../bridge/context/stall/MatrixTracker.java:15-17`).
 - `glIsEnabled` for stencil test,
   alpha test,
   texture 2D,
@@ -936,17 +948,17 @@ Always inline:
   **scissor test**,
   and from `v1.0.4rc1` face culling,
   the one of them checked against GL the same way
-  (`.../bridge/commands/GL11.java:1183-1204`, `.../bridge/context/stall/AttribTracker.java:57-112`).
+  (`.../bridge/commands/GL11.java:1185-1206`, `.../bridge/context/stall/AttribTracker.java:57-112`).
 - `glGetFloat(int)` for `GL_LINE_WIDTH`
-  (`.../bridge/commands/GL11.java:1043-1058`).
+  (`.../bridge/commands/GL11.java:1045-1060`).
 - `glGetString` for `GL_EXTENSIONS`,
   which is captured every frame rather than on demand -
   and is handed back with `GL_ARB_vertex_buffer_object` **edited out**,
   so a capability probe under this renderer reports that extension missing whatever the driver says
-  (`.../bridge/commands/GL11.java:1018-1041`).
+  (`.../bridge/commands/GL11.java:1020-1043`).
 - `glIsTexture`,
   from `v0.8.4`
-  (`.../bridge/commands/GL11.java:1206-1209`, `.../bridge/context/stall/TextureTracker.java:73-117`).
+  (`.../bridge/commands/GL11.java:1208-1211`, `.../bridge/context/stall/TextureTracker.java:73-117`).
   `TextureTracker` keeps a caller-side record of which target each texture name was last bound to,
   and the answer comes from that;
   the real GL call still runs,
@@ -955,7 +967,7 @@ Always inline:
 - `glGetTexLevelParameteri` for `GL_TEXTURE_WIDTH`,
   `GL_TEXTURE_HEIGHT` and `GL_TEXTURE_INTERNAL_FORMAT`,
   from `v0.8.5rc1`
-  (`.../bridge/commands/GL11.java:1131-1148`, `.../bridge/context/stall/TextureTracker.java:132-223`).
+  (`.../bridge/commands/GL11.java:1133-1150`, `.../bridge/context/stall/TextureTracker.java:132-223`).
   `TextureTracker` caches those three per texture name as level 0 is uploaded,
   and the read is inline only when the texture currently bound **to that target** has an entry
   and the pname is one of the three;
@@ -966,7 +978,7 @@ Always inline:
   still falls through to `exec.get` and stalls.
   Mip levels above 30000 are the exception and the trap:
   they short-circuit to `0` without touching GL or the cache at all
-  (`.../bridge/commands/GL11.java:1132-1134`),
+  (`.../bridge/commands/GL11.java:1134-1136`),
   which makes that a read to distrust rather than rely on.
 - `glIsBuffer`,
   `glIsFramebuffer` and `glIsRenderbuffer`,
@@ -988,7 +1000,7 @@ The refill is part of the per-frame context update,
 which runs on the render thread inside the `Display.update` command -
 so "per frame" here means per presented frame,
 not per game tick
-(`.../bridge/context/Context.java:94-107`, `.../bridge/commands/Display.java:94-133`).
+(`.../bridge/context/Context.java:95-108`, `.../bridge/commands/Display.java:94-133`).
 
 The four integer pnames are the **vendor VRAM queries** -
 `34812` (`GL_TEXTURE_FREE_MEMORY_ATI`) and `36935`-`36937`
@@ -1014,7 +1026,7 @@ so on an older release any of the reads above may still stall.
 which is the counter-example worth holding onto:
 it closed a `NoSuchMethodError` without adding an inline path,
 so it always stalls
-(`.../bridge/commands/GL11.java:1150-1160`).
+(`.../bridge/commands/GL11.java:1152-1162`).
 `v0.9.0` added four more of the same kind -
 `glGetBufferParameteri` on `GL15`,
 `glGetActiveUniform` and `glGetActiveAttrib` on `GL20`,
@@ -1031,11 +1043,11 @@ partially -
 an unusual access mask or an overlapping map falls back to the stalling path.
 `v0.8.10rc3` removed one stall for one mod:
 `glDrainErrors` answers `0` inline and drains the real error queue on the render thread
-(`.../bridge/commands/GL11.java:1211-1223`),
+(`.../bridge/commands/GL11.java:1213-1225`),
 and the agent renames `glGetError` to it inside two FarsightDrive renderer classes and nowhere else
 (see [It rewrites GL class references in every jar](#it-rewrites-gl-class-references-in-every-jar)).
 A KM call to `glGetError` is still an `exec.get` and stalls
-(`:1119-1129`).
+(`:1121-1131`).
 
 Two consequences for KM code.
 Whether a given read is fatal depends on the Fast Rendering version,
@@ -1050,7 +1062,7 @@ and what is it" was half safe and half fatal -
 two lines,
 two different answers;
 from `v0.9.0rc2` `glGetInteger(int, IntBuffer)` answers `GL_SCISSOR_BOX` inline beside `GL_VIEWPORT`
-(`.../bridge/commands/GL11.java:994-1015`, `.../bridge/context/stall/AttribTracker.java:286-323`),
+(`.../bridge/commands/GL11.java:996-1017`, `.../bridge/context/stall/AttribTracker.java:286-323`),
 every other pname falling through to `exec.wait` through `v1.0.0` and throwing from `v1.0.1rc1`.
 The modelview read spans three answers across the field:
 `NoSuchMethodError` through `v0.8.8`,
@@ -1123,7 +1135,7 @@ inside that command,
 so `MatrixTracker` never sees them;
 being balanced,
 they leave nothing for it to miss
-(`.../overrides/render/Sprite$Sprite$render.java:49-72`).
+(`.../overrides/render/Sprite$Sprite$render.java:49-73`).
 The particle patches batch each group into one draw and make no matrix call at all:
 each particle's corners are worked out from its centre,
 angle and size inside the draw command,
@@ -1176,9 +1188,10 @@ With the VRAM Optimizer mod enabled,
 Fast Rendering loads every image that mod has converted from its DDS cache
 (`starsector-core/fr/com/genir/renderer/overrides/loading/textures/DDSIntegration.java:44-51`, `:134-203`).
 Such a texture is not uploaded when it loads.
-`DDSIntegration.commitTexture` binds the texture name it is given
+`DDSIntegration.uploadTexture` binds the texture name it is given
 and registers it with the `TextureManager` as unloaded
-(`:61-113`).
+(`:61-113`);
+through `v1.0.4rc1` the method was `commitTexture`.
 The first bridged `glBindTexture` of that name uploads it
 (`.../bridge/context/TextureManager.java:55-65`).
 Without VRAM Optimizer the path never runs,
@@ -1196,7 +1209,7 @@ and no `onApplicationLoad` falls inside it.
 Through `v0.9.3` the moment came after the loop,
 so every `onApplicationLoad` fell inside the window.
 On `v0.9.6rc1` the moment was an `assetLoadingFinished` call in `initEpilogue`,
-where `v1.0.4rc1` sets a flag in `initMain`.
+where `v1.0.4rc2` sets a flag in `initMain`.
 
 A texture can be dropped inside that window without ever uploading.
 A bridged call that writes image data -
@@ -1205,9 +1218,9 @@ A bridged call that writes image data -
 `glCompressedTexImage2D`,
 `glCopyTexImage2D` or `glTexStorage2D` -
 calls `TextureManager.textureModified`
-(`.../bridge/commands/GL11.java:670`, `:687`, `:704`, `:799`; `.../GL13.java:34`; `.../GL42.java:39`)
+(`.../bridge/commands/GL11.java:672`, `:689`, `:706`, `:801`; `.../GL13.java:33`; `.../GL42.java:39`)
 on whichever texture the calling thread has bound,
-as `attribTracker` records it (`.../GL11.java:668`).
+as `attribTracker` records it (`.../GL11.java:670`).
 That marks it as not managed
 and throws its loader away
 (`.../bridge/context/TextureManager.java:83-93`).
@@ -1246,7 +1259,7 @@ GL state cannot confirm an upload.
 `glGetTexLevelParameteri` answers the width,
 height and format from `TextureTracker`
 (see [What the GL11 bridge can and cannot read back](#what-the-gl11-bridge-can-and-cannot-read-back)),
-and `commitTexture` fills that cache at registration
+and `uploadTexture` fills that cache at registration
 (`.../overrides/loading/textures/DDSIntegration.java:112`).
 A dropped texture reports its full size.
 
