@@ -30,7 +30,8 @@ import java.util.List;
  * says nothing about levels, and the case reads as though the code chose not to
  * write it.
  */
-public final class LogAppenderFake extends AppenderSkeleton {
+public final class LogAppenderFake
+        extends AppenderSkeleton {
 
     private final List<LoggingEvent> events = new ArrayList<>();
 
@@ -83,6 +84,7 @@ public final class LogAppenderFake extends AppenderSkeleton {
         // here do not land in the run's console output beside the test results.
         logger.setAdditivity(false);
         logger.addAppender(appenderFake);
+
         try {
             work.run();
         } finally {
@@ -90,6 +92,7 @@ public final class LogAppenderFake extends AppenderSkeleton {
             logger.setAdditivity(wasAdditive);
             logger.setLevel(levelBeforeCapture);
         }
+
         return appenderFake;
     }
 
@@ -123,6 +126,29 @@ public final class LogAppenderFake extends AppenderSkeleton {
         for (var event : events) {
             messages.add(String.valueOf(event.getMessage()));
         }
+
+        return messages;
+    }
+
+    /**
+     * What was said at one level, in order - the reading for a caller asking what a class warned of or
+     * reported as an error, while the same call also writes lines at other levels that are no part of the
+     * question.
+     *
+     * @param level the level an entry must have been written at to be kept
+     * @return what was said at that level, in order
+     */
+    public List<String> getMessagesAt(Level level) {
+
+        var messages = new ArrayList<String>();
+
+        for (var event : events) {
+
+            if (level.equals(event.getLevel())) {
+                messages.add(String.valueOf(event.getMessage()));
+            }
+        }
+
         return messages;
     }
 
@@ -136,12 +162,13 @@ public final class LogAppenderFake extends AppenderSkeleton {
         var throwables = new ArrayList<Throwable>();
 
         for (var event : events) {
-            var throwableInformation = event.getThrowableInformation();
 
+            var throwableInformation = event.getThrowableInformation();
             if (throwableInformation != null) {
                 throwables.add(throwableInformation.getThrowable());
             }
         }
+
         return throwables;
     }
 
