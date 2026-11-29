@@ -344,6 +344,7 @@ A version heading is never translated; see [translating the changelog](#translat
 | build (an instance of a class a data file names) | 构建 | the usual computing word |
 | cache, memo (a value kept to save working it out again) | 缓存 | the usual computing word |
 | caller | 调用方 | |
+| capture (what a log appender collected while a call ran), level (a log line's) | 捕获, 级别 | 捕获, to catch, kept apart from the profiler's 采集结果; 级别 as the log level rows of [Settings](#settings) |
 | catalogue (the list of content IDs an install defines) | 内容目录 | 内容, content, with 目录, a catalogue or index |
 | class, syntax, tags, help (the columns of a console command table) | 类, 语法, 标签, 帮助文字 | the usual computing words; 帮助文字, help text, so the column reads as words rather than as the help command |
 | class name | 类名 | 类, a class, with 名, name |
