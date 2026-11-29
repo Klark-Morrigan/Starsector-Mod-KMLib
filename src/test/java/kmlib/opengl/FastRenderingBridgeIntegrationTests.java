@@ -48,7 +48,7 @@ final class FastRenderingBridgeIntegrationTests {
 
     private static final String CONTEXT_MANAGER_CLASS_NAME = "com.genir.renderer.bridge.context.ContextManager";
     private static final String CONTEXT_CLASS_NAME = "com.genir.renderer.bridge.context.Context";
-    private static final String EXECUTOR_CLASS_NAME = "com.genir.renderer.bridge.context.executor.Executor";
+    private static final String EXECUTOR_CLASS_NAME = "com.genir.renderer.bridge.context.Executor";
 
     // The loader the agent runs its transformations under, and the ASM jars inside fr.jar it carries.
     private static final String EMBEDDED_JAR_CLASS_LOADER_CLASS_NAME = "com.genir.renderer.agent.EmbeddedJarClassLoader";
