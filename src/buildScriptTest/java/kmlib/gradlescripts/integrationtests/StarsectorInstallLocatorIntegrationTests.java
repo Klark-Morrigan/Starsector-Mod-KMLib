@@ -27,13 +27,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 final class StarsectorInstallLocatorIntegrationTests {
 
     private static final String LOCATOR_SCRIPT =
-        new File("gradle/starsector-install-locator.gradle").getAbsolutePath();
+        new File("gradle/starsector-install-locator.gradle")
+            .getAbsolutePath();
 
     /**
      * Writes a build that applies the locator and prints one line per located value, so a case can
      * assert on the answer rather than on a task's side effect.
      */
-    private static void writeLocatorProbeProject(Path projectDirectory) throws IOException {
+    private static void writeLocatorProbeProject(Path projectDirectory)
+            throws IOException {
 
         Files.writeString(
             projectDirectory.resolve("settings.gradle"),
@@ -49,6 +51,7 @@ final class StarsectorInstallLocatorIntegrationTests {
                 "        println 'root=' + starsectorRoot",
                 "        println 'coreJar=' + resolveCoreJarFile('json.jar')",
                 "        println 'modJar=' + resolveModJarFile('lunalib', 'LunaLib.jar')",
+                "        println 'modFile=' + resolveModFile('lunalib', 'mod_info.json')",
                 "        println 'foundModJars=' + findModJars('Found.jar').files.size()",
                 "    }",
                 "}"));
@@ -67,49 +70,104 @@ final class StarsectorInstallLocatorIntegrationTests {
     final class ResolveInstallRoot {
 
         @Test
-        void resolvesTheRootFromTheProjectProperty(@TempDir Path workspace) throws IOException {
+        void resolvesTheRootFromTheProjectProperty(@TempDir Path workspace)
+                throws IOException {
 
+            // ARRANGE
             var projectDirectory = Files.createDirectories(workspace.resolve("probe"));
             var installRoot = Files.createDirectories(workspace.resolve("install"));
 
             writeLocatorProbeProject(projectDirectory);
 
-            BuildResult result = runProbe(projectDirectory, installRoot.toString());
+            var expectedLine = "root=" + installRoot;
 
-            assertThat(result.getOutput())
-                .contains("root=" + installRoot);
+            // ACT
+            var actualResult = runProbe(projectDirectory, installRoot.toString());
+
+            // ASSERT
+            assertThat(actualResult.getOutput())
+                .contains(expectedLine);
         }
+    }
+
+    @Nested
+    final class ResolveCoreJarFile {
 
         @Test
-        void composesTheCoreJarPathUnderStarsectorCore(@TempDir Path workspace) throws IOException {
+        void composesTheCoreJarPathUnderStarsectorCore(@TempDir Path workspace)
+                throws IOException {
 
+            // ARRANGE
             var projectDirectory = Files.createDirectories(workspace.resolve("probe"));
             var installRoot = Files.createDirectories(workspace.resolve("install"));
 
             writeLocatorProbeProject(projectDirectory);
 
-            BuildResult result = runProbe(projectDirectory, installRoot.toString());
+            var expectedLine = "coreJar=" + installRoot
+                .resolve("starsector-core")
+                .resolve("json.jar");
 
-            assertThat(result.getOutput())
-                .contains("coreJar=" + installRoot.resolve("starsector-core").resolve("json.jar"));
+            // ACT
+            var actualResult = runProbe(projectDirectory, installRoot.toString());
+
+            // ASSERT
+            assertThat(actualResult.getOutput())
+                .contains(expectedLine);
         }
+    }
+
+    @Nested
+    final class ResolveModJarFile {
 
         @Test
-        void composesTheModJarPathUnderTheNamedModFolder(@TempDir Path workspace) throws IOException {
+        void composesTheModJarPathUnderTheNamedModFolder(@TempDir Path workspace)
+                throws IOException {
 
+            // ARRANGE
             var projectDirectory = Files.createDirectories(workspace.resolve("probe"));
             var installRoot = Files.createDirectories(workspace.resolve("install"));
 
             writeLocatorProbeProject(projectDirectory);
 
-            BuildResult result = runProbe(projectDirectory, installRoot.toString());
+            var expectedLine = "modJar=" + installRoot
+                .resolve("mods")
+                .resolve("lunalib")
+                .resolve("jars")
+                .resolve("LunaLib.jar");
 
-            assertThat(result.getOutput())
-                .contains("modJar=" + installRoot
-                    .resolve("mods")
-                    .resolve("lunalib")
-                    .resolve("jars")
-                    .resolve("LunaLib.jar"));
+            // ACT
+            var actualResult = runProbe(projectDirectory, installRoot.toString());
+
+            // ASSERT
+            assertThat(actualResult.getOutput())
+                .contains(expectedLine);
+        }
+    }
+
+    @Nested
+    final class ResolveModFile {
+
+        @Test
+        void composesTheFilePathUnderTheNamedModFolder(@TempDir Path workspace)
+                throws IOException {
+
+            // ARRANGE
+            var projectDirectory = Files.createDirectories(workspace.resolve("probe"));
+            var installRoot = Files.createDirectories(workspace.resolve("install"));
+
+            writeLocatorProbeProject(projectDirectory);
+
+            var expectedLine = "modFile=" + installRoot
+                .resolve("mods")
+                .resolve("lunalib")
+                .resolve("mod_info.json");
+
+            // ACT
+            var actualResult = runProbe(projectDirectory, installRoot.toString());
+
+            // ASSERT
+            assertThat(actualResult.getOutput())
+                .contains(expectedLine);
         }
     }
 
@@ -117,41 +175,54 @@ final class StarsectorInstallLocatorIntegrationTests {
     final class FindModJars {
 
         /** Creates an empty file at the given path, which is all the scan's isFile() test reads. */
-        private void writeJarFile(Path jarFile) throws IOException {
+        private void writeJarFile(Path jarFile)
+                throws IOException {
 
             Files.createDirectories(jarFile.getParent());
             Files.writeString(jarFile, "");
         }
 
+        // A version-stamped folder name, the case the scan exists for.
         @Test
-        void findsAModJarInAnyModFolder(@TempDir Path workspace) throws IOException {
+        void findsAModJarInAnyModFolder(@TempDir Path workspace)
+                throws IOException {
 
+            // ARRANGE
             var projectDirectory = Files.createDirectories(workspace.resolve("probe"));
             var installRoot = workspace.resolve("install");
 
-            // A version-stamped folder name, the case the scan exists for.
             writeJarFile(installRoot.resolve("mods/Nexerelin-0.12.0a/jars/Found.jar"));
             writeLocatorProbeProject(projectDirectory);
 
-            BuildResult result = runProbe(projectDirectory, installRoot.toString());
+            var expectedLine = "foundModJars=1";
 
-            assertThat(result.getOutput())
-                .contains("foundModJars=1");
+            // ACT
+            var actualResult = runProbe(projectDirectory, installRoot.toString());
+
+            // ASSERT
+            assertThat(actualResult.getOutput())
+                .contains(expectedLine);
         }
 
         @Test
-        void findsNoModJarWhenNoModShipsIt(@TempDir Path workspace) throws IOException {
+        void findsNoModJarWhenNoModShipsIt(@TempDir Path workspace)
+                throws IOException {
 
+            // ARRANGE
             var projectDirectory = Files.createDirectories(workspace.resolve("probe"));
             var installRoot = workspace.resolve("install");
 
             writeJarFile(installRoot.resolve("mods/SomeMod/jars/Other.jar"));
             writeLocatorProbeProject(projectDirectory);
 
-            BuildResult result = runProbe(projectDirectory, installRoot.toString());
+            var expectedLine = "foundModJars=0";
 
-            assertThat(result.getOutput())
-                .contains("foundModJars=0");
+            // ACT
+            var actualResult = runProbe(projectDirectory, installRoot.toString());
+
+            // ASSERT
+            assertThat(actualResult.getOutput())
+                .contains(expectedLine);
         }
 
         /**
@@ -160,32 +231,44 @@ final class StarsectorInstallLocatorIntegrationTests {
          * quietly widen the search.
          */
         @Test
-        void findsNoModJarWhenNestedDeeperThanOneFolder(@TempDir Path workspace) throws IOException {
+        void findsNoModJarWhenNestedDeeperThanOneFolder(@TempDir Path workspace)
+                throws IOException {
 
+            // ARRANGE
             var projectDirectory = Files.createDirectories(workspace.resolve("probe"));
             var installRoot = workspace.resolve("install");
 
             writeJarFile(installRoot.resolve("mods/SomeMod/nested/jars/Found.jar"));
             writeLocatorProbeProject(projectDirectory);
 
-            BuildResult result = runProbe(projectDirectory, installRoot.toString());
+            var expectedLine = "foundModJars=0";
 
-            assertThat(result.getOutput())
-                .contains("foundModJars=0");
+            // ACT
+            var actualResult = runProbe(projectDirectory, installRoot.toString());
+
+            // ASSERT
+            assertThat(actualResult.getOutput())
+                .contains(expectedLine);
         }
 
         @Test
-        void findsNoModJarWhenTheInstallHasNoModsFolder(@TempDir Path workspace) throws IOException {
+        void findsNoModJarWhenTheInstallHasNoModsFolder(@TempDir Path workspace)
+                throws IOException {
 
-            Path projectDirectory = Files.createDirectories(workspace.resolve("probe"));
-            Path installRoot = Files.createDirectories(workspace.resolve("install"));
+            // ARRANGE
+            var projectDirectory = Files.createDirectories(workspace.resolve("probe"));
+            var installRoot = Files.createDirectories(workspace.resolve("install"));
 
             writeLocatorProbeProject(projectDirectory);
 
-            BuildResult result = runProbe(projectDirectory, installRoot.toString());
+            var expectedLine = "foundModJars=0";
 
-            assertThat(result.getOutput())
-                .contains("foundModJars=0");
+            // ACT
+            var actualResult = runProbe(projectDirectory, installRoot.toString());
+
+            // ASSERT
+            assertThat(actualResult.getOutput())
+                .contains(expectedLine);
         }
     }
 }
