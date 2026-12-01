@@ -1,6 +1,6 @@
 // Answers "where is it" for a Starsector build: the install root, the jars
-// inside it, an installed mod's jar, and the KMLib checkout this script is
-// applied from. Pure lookup - it configures no task, declares no dependency and
+// inside it, an installed mod's jar or other file, and the KMLib checkout this
+// script is applied from. Pure lookup - it configures no task, declares no dependency and
 // holds no build to anything; a caller decides what to do with what it finds.
 //
 // Kept apart from the conventions script (starsector-mod.gradle, which applies
@@ -18,6 +18,7 @@ def configuredStarsectorRoot = findProperty('starsectorRoot')
     ?: new File(projectDir, '../..').canonicalPath
 
 def starsectorCoreDirectory = "${configuredStarsectorRoot}/starsector-core"
+def starsectorModsDirectory = "${configuredStarsectorRoot}/mods"
 
 ext.starsectorRoot = configuredStarsectorRoot
 
@@ -50,12 +51,17 @@ ext.starsectorCoreJars = findCoreJars(['*.jar'])
 // count parentFile hops of their own.
 ext.kmlibCheckoutDirectory = buildscript.sourceFile.parentFile.parentFile
 
-// A jar inside a named mod folder, for the mods whose folder name is fixed
-// (lunalib, lw_lazylib, ...). Takes the folder because that is the only part a
-// caller knows that this file cannot derive; the <mods>/<folder>/jars/ layout
-// the launcher requires is spelled here rather than at each call site.
+// A file inside a named mod folder, such as its mod_info.json, for the mods
+// whose folder name is fixed (lunalib, lw_lazylib, ...). Takes the folder
+// because that is the only part a caller knows that this file cannot derive;
+// the <mods>/<folder>/ layout is spelled here rather than at each call site.
+ext.resolveModFile = { String modFolderName, String relativePath ->
+    return file("${starsectorModsDirectory}/${modFolderName}/${relativePath}")
+}
+
+// A jar inside a named mod folder, in the jars/ folder the launcher requires.
 ext.resolveModJarFile = { String modFolderName, String jarName ->
-    return file("${configuredStarsectorRoot}/mods/${modFolderName}/jars/${jarName}")
+    return resolveModFile(modFolderName, "jars/${jarName}")
 }
 
 // Locate a dependency mod's jar without spelling out its folder name, which is
@@ -76,7 +82,11 @@ ext.resolveModJarFile = { String modFolderName, String jarName ->
 // straight to a dependency declaration and still ask '.files.isEmpty()' when they
 // want to fail the build with an "install this mod" message.
 ext.findModJars = { String jarName ->
-    def modFolders = file("${configuredStarsectorRoot}/mods").listFiles() ?: new File[0]
+
+    def modFolders = file(starsectorModsDirectory)
+        .listFiles()
+        ?: new File[0]
+
     return files(modFolders
         .collect { modFolder -> new File(modFolder, "jars/${jarName}") }
         .findAll { candidateJar -> candidateJar.isFile() })
